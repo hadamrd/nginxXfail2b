@@ -1,0 +1,15 @@
+---
+- name: Bootstrap server setup
+  ansible.builtin.import_tasks: bootstrap_webserver.yml
+  tags:
+    - bootstrap
+
+- name: Deploy front end
+  ansible.builtin.include_tasks: deploy_front.yml
+  tags:
+    - front
+
+- name: Deploy nginx configuration
+  ansible.builtin.include_tasks: deploy_nginx_conf.yml
+  tags:
+    - nginx

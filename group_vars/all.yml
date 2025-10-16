@@ -1,0 +1,15 @@
+---
+# Application settings
+app_user: example-app-user
+app_dir: /opt/http
+web_dir: /var/www/http
+backend_port: 3000
+
+# Domain configuration
+service_name: webserver.com
+ssl_enabled: true
+ssl_cert_email: some_email@domain.com
+
+# Frontend artifact settings
+frontend_version: "{{ lookup('env', 'BUILD_VERSION') | default('latest') }}"
+frontend_artifact_url: "https://files.example.com/artifacts/example-app-frontend-{{ frontend_version }}.tar.gz"

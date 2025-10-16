@@ -1,0 +1,8 @@
+[Definition]
+badbots = Acunetix|AhrefsBot|Alexibot|Arachmo|AspiegelBot|Baiduspider|BLEXBot|DotBot|EmailCollector|EmailSiphon|EmailWolf|ExtractorPro|Fasterfox|FeedDemon|HTTrack|htmlparser|libwww|MJ12bot|Nikto|Nutch|panscient|psbot|python|sqlmap|Strider|Surfbot|Wget|WebReaper|WebZIP
+
+badbotscustom = EmailCollector|WebEMailExtrac|TrackBack/1\.02|sogou music spider
+
+failregex = ^<HOST> -.*"(GET|POST|HEAD).*HTTP.*"(?:%(badbots)s|%(badbotscustom)s)"$
+
+ignoreregex =

@@ -1,0 +1,5 @@
+---
+- name: Setup webfront server
+  hosts: all
+  roles:
+    - webserver

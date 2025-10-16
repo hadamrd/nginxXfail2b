@@ -1,0 +1,6 @@
+---
+ansible_host: your-server-ip
+ansible_user: ansible
+ansible_become: true
+
+backend_port: 3001

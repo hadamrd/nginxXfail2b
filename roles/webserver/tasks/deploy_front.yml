@@ -1,0 +1,60 @@
+# Frontend Build and Deployment
+---
+- name: Deploy Frontend
+  tags: front
+  block:
+    - name: Create application directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0755'
+      become: true
+
+    - name: Create web directory
+      ansible.builtin.file:
+        path: "{{ web_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0755'
+      become: true
+
+    - name: Download frontend build artifact
+      ansible.builtin.get_url:
+        url: "{{ frontend_artifact_url }}"
+        dest: "/tmp/frontend-{{ frontend_version }}.tar.gz"
+        mode: '0644'
+        checksum: "sha256:{{ frontend_artifact_checksum | default(omit) }}"
+        headers:
+          Authorization: "Bearer {{ artifact_server_token }}"
+      become: true
+
+    - name: Extract frontend build
+      ansible.builtin.unarchive:
+        src: "/tmp/frontend-{{ frontend_version }}.tar.gz"
+        dest: "{{ web_dir }}/"
+        remote_src: true
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        extra_opts:
+          - --strip-components=1
+      become: true
+      notify: reload nginx
+
+    - name: Set correct permissions on web files
+      ansible.builtin.file:
+        path: "{{ web_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0755'
+        recurse: true
+      become: true
+
+    - name: Clean up downloaded artifact
+      ansible.builtin.file:
+        path: "/tmp/frontend-{{ frontend_version }}.tar.gz"
+        state: absent
+      become: true

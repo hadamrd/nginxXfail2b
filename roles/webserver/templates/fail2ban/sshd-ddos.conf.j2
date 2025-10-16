@@ -1,0 +1,11 @@
+[INCLUDES]
+before = common.conf
+
+[Definition]
+_daemon = sshd
+
+failregex = ^%(__prefix_line)sDid not receive identification string from <HOST>\s*$
+            ^%(__prefix_line)sConnection closed by <HOST> port \d+ \[preauth\]\s*$
+            ^%(__prefix_line)sConnection reset by <HOST> port \d+ \[preauth\]\s*$
+
+ignoreregex =

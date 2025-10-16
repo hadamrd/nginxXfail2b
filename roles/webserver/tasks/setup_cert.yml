@@ -1,0 +1,49 @@
+---
+- name: Obtain SSL certificate with certbot
+  ansible.builtin.command:
+    cmd: certbot --nginx -d {{ service_name }} -d www.{{ service_name }} --non-interactive --agree-tos --email {{ ssl_cert_email }}
+  become: true
+  when: ssl_enabled
+  register: certbot_result
+  failed_when: certbot_result.rc != 0 and "Certificate not yet due for renewal" not in certbot_result.stdout
+
+- name: Create certbot renewal systemd service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/certbot-renewal.service
+    content: |
+      [Unit]
+      Description=Certbot Renewal
+      
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/bin/certbot renew --quiet --deploy-hook "systemctl reload nginx"
+    mode: '0644'
+  become: true
+  when: ssl_enabled
+
+- name: Create certbot renewal systemd timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/certbot-renewal.timer
+    content: |
+      [Unit]
+      Description=Run certbot renewal twice daily
+      
+      [Timer]
+      OnCalendar=*-*-* 03,15:00:00
+      RandomizedDelaySec=1h
+      Persistent=true
+      
+      [Install]
+      WantedBy=timers.target
+    mode: '0644'
+  become: true
+  notify: reload systemd
+  when: ssl_enabled
+
+- name: Enable certbot renewal timer
+  ansible.builtin.systemd:
+    name: certbot-renewal.timer
+    enabled: true
+    state: started
+  become: true
+  when: ssl_enabled

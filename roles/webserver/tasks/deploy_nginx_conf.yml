@@ -1,0 +1,32 @@
+# Nginx Configuration
+---
+- name: Deploy Nginx Configuration
+  tags: nginx
+  block:
+    - name: Configure nginx
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: /etc/nginx/sites-available/{{ app_name }}
+      become: true
+      notify: reload nginx
+
+    - name: Enable nginx site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/{{ app_name }}
+        dest: /etc/nginx/sites-enabled/{{ app_name }}
+        state: link
+      become: true
+      notify: reload nginx
+
+    - name: Remove default nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      become: true
+      notify: reload nginx
+
+    - name: Test nginx configuration
+      ansible.builtin.command:
+        cmd: nginx -t
+      become: true
+      changed_when: false

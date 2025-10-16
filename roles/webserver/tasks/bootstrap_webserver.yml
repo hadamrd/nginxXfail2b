@@ -1,0 +1,75 @@
+---
+- name: Update system packages
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+  become: true
+
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - certbot
+      - python3-certbot-nginx
+      - rsync
+      - fail2ban
+      - ufw
+    state: present
+  become: true
+
+- name: Configure UFW firewall
+  ansible.builtin.ufw:
+    rule: "{{ item.rule }}"
+    port: "{{ item.port }}"
+    proto: "{{ item.proto | default('tcp') }}"
+  become: true
+  loop:
+    - { rule: 'allow', port: '22' }    # SSH
+    - { rule: 'allow', port: '80' }    # HTTP
+    - { rule: 'allow', port: '443' }   # HTTPS
+  notify: enable ufw
+
+- name: Set UFW default policies
+  ansible.builtin.ufw:
+    direction: "{{ item.direction }}"
+    policy: "{{ item.policy }}"
+  become: true
+  loop:
+    - { direction: 'incoming', policy: 'deny' }
+    - { direction: 'outgoing', policy: 'allow' }
+
+- name: Start and enable services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  become: true
+  loop:
+    - nginx
+    - fail2ban
+
+- name: Configure fail2ban for SSH protection
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: '0644'
+  become: true
+  notify: restart fail2ban
+
+- name: Deploy custom fail2ban filters
+  ansible.builtin.template:
+    src: "fail2ban/{{ item }}.j2"
+    dest: "/etc/fail2ban/filter.d/{{ item }}"
+    mode: '0644'
+  become: true
+  loop:
+    - sshd-ddos.conf
+    - nginx-badbots.conf
+    - nginx-noscript.conf
+    - nginx-noproxy.conf
+    - nginx-404.conf
+    - nginx-405.conf
+  notify: restart fail2ban
+
+- name: Setup certificate with auto renewal
+  ansible.builtin.include_tasks: setup_cert.yml
